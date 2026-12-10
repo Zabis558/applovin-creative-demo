@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creative Launch Pipeline · Demo</title>
+<meta name="description" content="Demo: approved ad creatives go from the asset library to AppLovin campaigns, with validation, team approval and a dry run.">
+<style>
+:root{
+  --bg:#f6f7fb;--panel:#fff;--ink:#141826;--muted:#5d6475;--line:#e3e6ee;
+  --brand:#3b5bfd;--brand-ink:#fff;--ok:#12805c;--ok-bg:#e6f6ef;--warn:#a15c00;--warn-bg:#fff3e0;
+  --bad:#c0392b;--bad-bg:#fdecea;--chip:#eef1f8;--shadow:0 1px 2px rgba(20,24,38,.06),0 4px 16px rgba(20,24,38,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1220;--panel:#171b2c;--ink:#e8ebf5;--muted:#9aa2b8;--line:#2a3046;--brand:#6d85ff;
+  --ok:#4fd1a1;--ok-bg:#12352a;--warn:#ffb74d;--warn-bg:#3a2a10;--bad:#ff7b6b;--bad-bg:#3d1a17;--chip:#222842;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.banner{background:#fff7d6;color:#5b4500;text-align:center;font-size:13px;padding:7px 16px;border-bottom:1px solid #f0e2a6}
+@media (prefers-color-scheme:dark){.banner{background:#3a3210;color:#f5e3a0;border-color:#5a4c16}}
+header{max-width:1180px;margin:0 auto;padding:22px 16px 8px;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:24px;margin:0}
+.sub{color:var(--muted);margin:4px 0 0}
+.wrap{max-width:1180px;margin:0 auto;padding:8px 16px 48px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+.step{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.step.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.step.done{color:var(--ok);border-color:var(--ok)}
+.step.on.done,.step.on{color:var(--brand-ink);border-color:var(--brand)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:650;cursor:pointer;font-size:14px;background:var(--brand);color:var(--brand-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:14px}
+.tile{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
+.tile.off{opacity:.55}
+.thumb{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;position:relative;color:#fff;font-weight:800;font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.thumb .kind{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.45);font-size:11px;padding:2px 7px;border-radius:6px;font-weight:600}
+.thumb .ar{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.45);font-size:11px;padding:2px 7px;border-radius:6px;font-weight:600}
+.meta{padding:10px 12px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.name{color:var(--ink);font-weight:650;font-size:13px;word-break:break-all}
+.chip{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;color:var(--muted)}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.bad{background:var(--bad-bg);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.tablewrap{overflow-x:auto}
+.issues{margin:0;padding-left:18px;color:var(--bad);font-size:13px}
+.fixed{color:var(--ok);font-size:13px}
+.split{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+@media (max-width:860px){.split{grid-template-columns:1fr}}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+select,input{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.log{background:#0b0e18;color:#c8d1ea;border-radius:12px;padding:14px;font:12.5px/1.6 ui-monospace,Consolas,monospace;height:340px;overflow:auto;white-space:pre-wrap}
+.log .g{color:#5fe3a6}.log .y{color:#ffd479}.log .r{color:#ff8a7a}.log .b{color:#8fb0ff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.form{grid-template-columns:1fr}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:24px}
+.stat span{color:var(--muted);font-size:12px;font-weight:600}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.toggle{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.toggle input{width:auto}
+footer{color:var(--muted);font-size:12.5px;text-align:center;padding:20px 16px 40px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="banner">Demo with sample data. It is <b>not connected</b> to a real AppLovin account or asset library, and nothing is uploaded.</div>
+<header>
+  <div>
+    <h1>Creative Launch Pipeline</h1>
+    <p class="sub">Approved creatives → automatic checks → team approval → AppLovin campaign setup, with a full log.</p>
+  </div>
+  <div class="row"><span class="chip" id="srcChip">Source: Google Drive · /Creatives/Approved</span></div>
+</header>
+
+<div class="wrap">
+  <div class="steps" id="steps"></div>
+
+  <!-- 1 LIBRARY -->
+  <section class="card" data-step="0">
+    <div class="row">
+      <div class="grow"><b>1 · Asset library</b><p class="hint">The workflow only picks up creatives marked <span class="chip ok">approved</span>. Drafts and rejected files are ignored automatically.</p></div>
+      <button class="btn ghost" id="syncBtn">↻ Sync library</button>
+      <button class="btn" data-next>Run checks →</button>
+    </div>
+    <div class="grid" id="libGrid"></div>
+  </section>
+
+  <!-- 2 CHECKS -->
+  <section class="card hidden" data-step="1">
+    <div class="row">
+      <div class="grow"><b>2 · Automatic checks</b><p class="hint">Every approved file is checked <i>before</i> upload, so nothing fails halfway inside AppLovin. Rules are configurable per network and placement.</p></div>
+      <button class="btn ghost" id="autofixBtn">✦ Auto-fix what's safe</button>
+      <button class="btn" data-next>Review batch →</button>
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>Creative</th><th>Format</th><th>Size</th><th>Length</th><th>Ratio</th><th>Naming</th><th>Result</th></tr></thead><tbody id="checkBody"></tbody></table></div>
+  </section>
+
+  <!-- 3 REVIEW -->
+  <section class="card hidden" data-step="2">
+    <div class="split">
+      <div>
+        <b>3 · Review &amp; approve</b><p class="hint">Your team decides what goes live. Untick anything you want to hold back.</p>
+        <div class="tablewrap"><table><thead><tr><th></th><th>Creative</th><th>Goes into</th><th>Status</th></tr></thead><tbody id="reviewBody"></tbody></table></div>
+      </div>
+      <div>
+        <b>Launch template</b><p class="hint">Repetitive setup is filled in from a template instead of by hand.</p>
+        <div class="form" style="margin-top:10px">
+          <div><label>App</label><select id="tApp"><option>Puzzle Quest Saga (iOS)</option><option>Puzzle Quest Saga (Android)</option><option>Idle Farm Tycoon (Android)</option></select></div>
+          <div><label>Campaign</label><select id="tCamp"><option>US · UA · CPI · Q1</option><option>Tier-1 · ROAS D7</option><option>New campaign from template</option></select></div>
+          <div><label>Creative set name</label><input id="tSet" value="{app}_{concept}_{yyyymmdd}"></div>
+          <div><label>Countries</label><input id="tGeo" value="US, CA, GB, AU"></div>
+          <div><label>Start status</label><select id="tStatus"><option>Paused (safe)</option><option>Live</option></select></div>
+          <div><label>Mode</label><select id="tMode"><option value="dry">Dry run: prepare, don't publish</option><option value="live">Publish</option></select></div>
+        </div>
+        <p class="hint">Creative sets are grouped by concept, so each concept's sizes and lengths launch together.</p>
+        <div class="row" style="margin-top:14px"><div class="grow"></div><button class="btn" id="approveBtn">Approve batch &amp; launch →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 LAUNCH -->
+  <section class="card hidden" data-step="3">
+    <div class="row"><div class="grow"><b>4 · Launch</b><p class="hint" id="modeHint"></p></div><button class="btn" data-next id="toReport" disabled>See report →</button></div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <!-- 5 REPORT -->
+  <section class="card hidden" data-step="4">
+    <div class="row"><div class="grow"><b>5 · Report</b><p class="hint">Sent to Slack / email after every run, and kept as history.</p></div><button class="btn ghost" id="csvBtn">⇩ Download CSV</button><button class="btn ghost" id="restartBtn">↺ Start over</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="tablewrap"><table><thead><tr><th>Creative</th><th>Creative set</th><th>Result</th><th>Details</th></tr></thead><tbody id="reportBody"></tbody></table></div>
+  </section>
+</div>
+
+<footer>Demo built by <a href="https://github.com/Zabis558" style="color:inherit">Zabis558</a> for an Upwork proposal. Sample creatives are generated, not real ads. AppLovin is a trademark of its owner. This page is not affiliated with it.</footer>
+
+<script>
+const STEPS=["Library","Checks","Review","Launch","Report"];
+const C=[
+ {n:"PQS_candy_rush_9x16_30s.mp4",kind:"Video",ar:"9:16",fmt:"MP4",mb:18.4,sec:30,st:"approved",concept:"candy_rush",g:["#ff6a88","#ff99ac"]},
+ {n:"PQS_candy_rush_16x9_30s.mp4",kind:"Video",ar:"16:9",fmt:"MP4",mb:21.2,sec:30,st:"approved",concept:"candy_rush",g:["#ff6a88","#ffb199"]},
+ {n:"PQS_boss_fight_9x16_15s.mov",kind:"Video",ar:"9:16",fmt:"MOV",mb:64.0,sec:15,st:"approved",concept:"boss_fight",g:["#4158d0","#c850c0"],issue:["format","size"]},
+ {n:"PQS boss fight 1x1 final FINAL.mp4",kind:"Video",ar:"1:1",fmt:"MP4",mb:12.1,sec:15,st:"approved",concept:"boss_fight",g:["#4158d0","#7f53ac"],issue:["name"]},
+ {n:"PQS_level_fail_9x16_45s.mp4",kind:"Video",ar:"9:16",fmt:"MP4",mb:26.9,sec:72,st:"approved",concept:"level_fail",g:["#0bab64","#3bb78f"],issue:["length"]},
+ {n:"PQS_level_fail_playable.html",kind:"Playable",ar:"9:16",fmt:"HTML",mb:3.8,sec:null,st:"approved",concept:"level_fail",g:["#f7971e","#ffd200"]},
+ {n:"PQS_endcard_1200x628.png",kind:"Image",ar:"1.91:1",fmt:"PNG",mb:0.9,sec:null,st:"approved",concept:"candy_rush",g:["#00c6fb","#005bea"]},
+ {n:"PQS_new_hero_9x16_30s.mp4",kind:"Video",ar:"9:16",fmt:"MP4",mb:19.5,sec:30,st:"draft",concept:"new_hero",g:["#8e9eab","#b7c3cc"]},
+ {n:"PQS_old_promo_16x9.mp4",kind:"Video",ar:"16:9",fmt:"MP4",mb:30.0,sec:30,st:"rejected",concept:"old_promo",g:["#606c88","#3f4c6b"]},
+];
+let state;
+function reset(){state={step:0,fixed:new Set(),include:new Set(),done:new Set(),results:[]};
+  C.forEach((c,i)=>{if(c.st==="approved")state.include.add(i)});render();}
+const $=s=>document.querySelector(s);
+function chip(t,cls=""){return `<span class="chip ${cls}">${t}</span>`}
+function approved(){return C.map((c,i)=>[c,i]).filter(([c])=>c.st==="approved")}
+function issuesOf(i){const c=C[i];if(!c.issue||state.fixed.has(i))return[];return c.issue}
+const ISSUE_TXT={format:"MOV is not accepted here: needs MP4 (H.264)",size:"64 MB is over the 50 MB limit",name:"Name doesn't follow the convention",length:"72 s: video too long (max 60 s)"};
+const FIXABLE={format:true,size:true,name:true,length:false};
+function fixedName(c){if(!c.issue)return c.n;if(c.issue.includes("name"))return "PQS_boss_fight_1x1_15s.mp4";if(c.issue.includes("format"))return c.n.replace(/\.mov$/i,".mp4");return c.n}
+
+function renderSteps(){$("#steps").innerHTML=STEPS.map((s,i)=>`<button class="step ${i===state.step?"on":""} ${state.done.has(i)?"done":""}" data-go="${i}">${state.done.has(i)?"✓ ":""}${i+1}. ${s}</button>`).join("");
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const t=+b.dataset.go;if(t<=Math.max(...state.done,-1)+1&&t!==3)go(t)});}
+function go(n){state.step=n;document.querySelectorAll("section[data-step]").forEach(s=>s.classList.toggle("hidden",+s.dataset.step!==n));render();window.scrollTo({top:0,behavior:"smooth"});}
+function render(){renderSteps();renderLib();renderChecks();renderReview();}
+
+function renderLib(){$("#libGrid").innerHTML=C.map((c,i)=>{
+  const cls=c.st==="approved"?"ok":c.st==="draft"?"warn":"bad";
+  return `<div class="tile ${c.st!=="approved"?"off":""}"><div class="thumb" style="background:linear-gradient(135deg,${c.g[0]},${c.g[1]})"><span class="kind">${c.kind}</span><span class="ar">${c.ar}</span>${c.concept.replace("_"," ")}</div>
+  <div class="meta"><div class="name">${c.n}</div><div>${chip(c.st,cls)} ${chip(c.fmt)} ${chip(c.mb+" MB")} ${c.sec?chip(c.sec+" s"):""}</div></div></div>`}).join("");}
+
+function renderChecks(){$("#checkBody").innerHTML=approved().map(([c,i])=>{
+  const is=issuesOf(i),f=state.fixed.has(i);
+  const cell=(k,val)=>is.includes(k)?`<span class="chip bad">${val}</span>`:(f&&c.issue&&c.issue.includes(k)?`<span class="chip ok">fixed</span>`:`<span class="chip ok">✓</span>`);
+  const fmt=f&&c.issue&&c.issue.includes("format")?"MP4":c.fmt, mb=f&&c.issue&&c.issue.includes("size")?"31.7":c.mb;
+  let res=is.length?`<ul class="issues">${is.map(k=>`<li>${ISSUE_TXT[k]}${FIXABLE[k]?"":" (needs a new export from the creative team)"}</li>`).join("")}</ul>`:(f?`<span class="fixed">✓ Auto-fixed (re-encoded / renamed). Original kept.</span>`:`<span class="fixed">✓ Ready</span>`);
+  return `<tr><td class="name">${f?fixedName(c):c.n}</td><td>${cell("format",fmt)}</td><td>${cell("size",mb+" MB")}</td><td>${cell("length",c.sec?c.sec+" s":"–")}</td><td>${chip(c.ar)}</td><td>${cell("name","bad")}</td><td>${res}</td></tr>`}).join("");}
+
+function blocked(i){return issuesOf(i).length>0}
+function setName(c){const app=$("#tApp")?$("#tApp").value.split(" (")[0].replace(/\s+/g,""):"App";
+  const d=new Date(),ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+  return ($("#tSet")?$("#tSet").value:"{app}_{concept}_{yyyymmdd}").replace("{app}",app).replace("{concept}",c.concept).replace("{yyyymmdd}",ymd);}
+function renderReview(){$("#reviewBody").innerHTML=approved().map(([c,i])=>{
+  const b=blocked(i);if(b)state.include.delete(i);
+  return `<tr><td><input type="checkbox" data-inc="${i}" ${state.include.has(i)?"checked":""} ${b?"disabled":""}></td><td class="name">${state.fixed.has(i)?fixedName(c):c.n}</td><td>${setName(c)}</td><td>${b?chip("blocked by checks","bad"):state.include.has(i)?chip("will launch","ok"):chip("held back","warn")}</td></tr>`}).join("");
+  document.querySelectorAll("[data-inc]").forEach(x=>x.onchange=()=>{x.checked?state.include.add(+x.dataset.inc):state.include.delete(+x.dataset.inc);renderReview();});
+  $("#approveBtn").disabled=state.include.size===0;}
+
+async function launch(){const dry=$("#tMode").value==="dry",live=$("#tStatus").value==="Live";
+  $("#modeHint").innerHTML=dry?"<b>Dry run:</b> every request is prepared and validated, but nothing is published.":"<b>Publish mode (simulated):</b> in the real tool, these calls go to AppLovin.";
+  const log=$("#log");log.innerHTML="";state.results=[];$("#toReport").disabled=true;
+  const w=(t,c="")=>{log.innerHTML+=`<span class="${c}">${t}</span>\n`;log.scrollTop=log.scrollHeight};
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const ts=()=>new Date().toTimeString().slice(0,8);
+  w(`[${ts()}] Run started by marketing@team · mode=${dry?"DRY-RUN":"PUBLISH"} · start status=${live?"LIVE":"PAUSED"}`,"b");
+  w(`[${ts()}] Campaign: ${$("#tCamp").value} · App: ${$("#tApp").value} · Geo: ${$("#tGeo").value}`);
+  await sleep(500);
+  const groups={};[...state.include].forEach(i=>{(groups[C[i].concept]??=[]).push(i)});
+  for(const [concept,ids] of Object.entries(groups)){
+    const set=setName(C[ids[0]]);
+    w(`\n[${ts()}] Creative set "${set}" (${ids.length} asset${ids.length>1?"s":""})`,"y");await sleep(350);
+    for(const i of ids){const c=C[i],nm=state.fixed.has(i)?fixedName(c):c.n;
+      w(`  ↑ ${dry?"would upload":"uploading"} ${nm} (${state.fixed.has(i)&&c.issue&&c.issue.includes("size")?"31.7":c.mb} MB)…`);await sleep(420);
+      w(`    ✓ ${dry?"validated, request ready":"asset id cr_"+Math.random().toString(36).slice(2,9)}`,"g");
+      state.results.push({nm,set,ok:true,d:dry?"Prepared (dry run)":"Uploaded"+(live?", live":", paused")});}
+    w(`  ${dry?"→ would create":"→ created"} creative set and attached to campaign`,"g");await sleep(300);}
+  approved().forEach(([c,i])=>{if(!state.include.has(i)){const nm=state.fixed.has(i)?fixedName(c):c.n;
+    state.results.push({nm,set:"–",ok:false,d:blocked(i)?issuesOf(i).map(k=>ISSUE_TXT[k]).join("; "):"Held back by reviewer"});}});
+  C.forEach(c=>{if(c.st!=="approved")state.results.push({nm:c.n,set:"–",ok:null,d:`Skipped: status "${c.st}"`})});
+  w(`\n[${ts()}] Done. ${state.results.filter(r=>r.ok).length} ready, ${state.results.filter(r=>r.ok===false).length} not launched, ${state.results.filter(r=>r.ok===null).length} skipped. Report sent to #ua-launches.`,"b");
+  state.done.add(3);renderSteps();$("#toReport").disabled=false;}
+
+function renderReport(){const r=state.results;
+  const n=(f)=>r.filter(f).length;
+  $("#stats").innerHTML=[["Launched / prepared",n(x=>x.ok)],["Not launched",n(x=>x.ok===false)],["Skipped (not approved)",n(x=>x.ok===null)],["Minutes of manual work saved*",n(x=>x.ok)*6]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+  $("#reportBody").innerHTML=r.map(x=>`<tr><td class="name">${x.nm}</td><td>${x.set}</td><td>${x.ok?chip("ok","ok"):x.ok===false?chip("not launched","bad"):chip("skipped")}</td><td>${x.d}</td></tr>`).join("")+
+  `<tr><td colspan="4" class="hint">* Example estimate: ~6 minutes of manual upload and setup per creative.</td></tr>`;}
+
+document.querySelectorAll("[data-next]").forEach(b=>b.onclick=()=>{state.done.add(state.step);const n=state.step+1;if(n===4)renderReport();go(n)});
+$("#syncBtn").onclick=()=>{const b=$("#syncBtn");b.textContent="↻ Syncing…";setTimeout(()=>{b.textContent="✓ 9 files, 7 approved";},700)};
+$("#autofixBtn").onclick=()=>{approved().forEach(([c,i])=>{if(c.issue&&c.issue.every(k=>FIXABLE[k])){state.fixed.add(i);state.include.add(i)}});renderChecks();renderReview();};
+$("#approveBtn").onclick=()=>{state.done.add(2);go(3);launch();};
+["#tApp","#tSet"].forEach(s=>$(s).addEventListener("input",renderReview));
+$("#csvBtn").onclick=()=>{const rows=[["creative","creative_set","result","details"],...state.results.map(x=>[x.nm,x.set,x.ok?"ok":x.ok===false?"not launched":"skipped",x.d])];
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="launch_report.csv";a.click();};
+$("#restartBtn").onclick=()=>{reset();go(0)};
+reset();
+</script>
+</body>
+</html>
